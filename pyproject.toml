@@ -1,0 +1,36 @@
+[project]
+name = "gemini-win-mcp"
+version = "0.3.0"
+description = "Local full-capability MCP server for Gemini web (Streamable HTTP 2025-11-25 + GitHub OAuth proxy)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastmcp==3.4.13",
+    "mcp>=1.27.0,<2.0",
+    "pyyaml>=6.0.2,<7.0",
+    "pydantic>=2.10.0,<3.0",
+    "python-dotenv>=1.0.0,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.28.0",
+]
+tray = [
+    "pystray>=0.19.5",
+    "pillow>=10.0.0",
+    "textual>=8.2.8",
+]
+
+# 本项目的包不安装进环境（通过 PYTHONPATH=src 运行），
+# 因此让 uv 按「虚拟项目」处理：uv sync 只装依赖，不构建自身。
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::starlette.exceptions.StarletteDeprecationWarning",
+]

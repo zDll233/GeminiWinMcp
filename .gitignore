@@ -1,0 +1,35 @@
+# Local runtime / secrets
+.env
+*.env
+.env.*
+!.env.example
+*.key
+*.pem
+config/policy.local.yaml
+
+# Virtualenv & build / caches
+.venv/
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+*.egg-info/
+
+# Logs
+*.log
+*.jsonl
+
+# Runtime data (audit.jsonl, jwt_signing.key, data/fastmcp/ OAuth state, data/tasks/ logs)
+data/
+!data/.gitkeep
+
+# Local AI session handoff notes
+.ai/
+
+# Compiled tray launcher & generated icons
+GeminiWinMcp.exe
+assets/icon.ico

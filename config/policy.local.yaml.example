@@ -1,0 +1,35 @@
+# ============================================================================
+# gemini-win-mcp 本机专属策略覆盖模板（复制为 config/policy.local.yaml 生效）
+# config/policy.local.yaml 已被 .gitignore 忽略，不会提交到 Git。
+#
+# 合并规则：
+#   - 顶层标量与列表（self_directory_access、workspace_roots、deny_absolute_prefixes 等）
+#     会直接覆盖 config/policy.yaml 中的对应字段；
+#   - 嵌套字典 limits 与 rate_limits 做浅合并，可仅覆写单个限额项。
+# 修改后会自动热加载（无需重启 MCP Server）。
+# ============================================================================
+
+# 按当前机器自定义工作区根目录（支持绝对路径、%ENV% 环境变量与相对项目根目录路径）
+workspace_roots:
+  - alias: dev
+    path: '..'
+  # - alias: notes
+  #   path: '%USERPROFILE%\Documents\notes'
+
+# 可选：按机器放开或收紧权限级别（'data_only' 或 'unrestricted'，默认继承 policy.yaml 的 data_only）
+# self_directory_access: unrestricted
+
+# 可选：仅覆盖部分资源限额（其余项自动继承 config/policy.yaml）
+# limits:
+#   max_command_timeout_seconds: 600
+#   max_read_chars: 65536
+#   default_read_lines: 800
+#   max_command_output_chars: 32768
+#   background_log_tail_chars: 24000
+#   max_background_wait_seconds: 45
+
+# 可选：仅覆盖部分速率限制（每分钟）
+# rate_limits:
+#   read_per_minute: 300
+#   write_per_minute: 120
+#   exec_per_minute: 60

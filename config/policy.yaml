@@ -1,0 +1,131 @@
+# ============================================================================
+# gemini-win-mcp 安全策略（不可由 LLM 通过工具参数修改，只能由用户手工编辑本文件）
+# 修改后重启 MCP Server 生效。
+# ============================================================================
+
+# ---- 权限级别（默认 data_only 开启全部安全护栏，个人自用需放开时在 config/policy.local.yaml 中改为 unrestricted） ----
+# 可选值：
+#   - data_only：默认推荐；仅允许读写白名单根目录内源码/测试/脚本，保护 data/、config/policy.yaml 与凭据文件，并启用全部路径与命令黑名单
+#   - unrestricted：放开所有权限（跳过根目录白名单、路径/敏感文件/后缀黑名单、符号链接拦截、高危命令黑名单与环境变量清洗）
+self_directory_access: data_only
+
+# ---- 允许操作的根目录白名单（别名用于相对路径寻址；相对路径按项目根目录解析） ----
+# 如需按机器自定义工作区根目录，请在 config/policy.local.yaml 中覆盖（不入 Git）。
+workspace_roots:
+  - alias: dev
+    path: '..'
+  # - alias: scripts
+  #   path: 'C:\workspace\scripts'
+
+# ---- 绝对路径黑名单（前缀匹配，含项目自身目录会在运行时自动追加） ----
+deny_absolute_prefixes:
+  - 'C:\Windows'
+  - 'C:\Program Files'
+  - 'C:\Program Files (x86)'
+  - 'C:\ProgramData'
+  - 'C:\$Recycle.Bin'
+  - 'C:\System Volume Information'
+  - '%USERPROFILE%\AppData'
+
+# ---- 路径段黑名单（任意层级命中即拒绝读写） ----
+deny_segments:
+  - '.ssh'
+  - '.gnupg'
+  - '.aws'
+  - '.azure'
+  - '.kube'
+  - '.docker'
+  - '.git'
+
+# ---- 文件名 / Glob 黑名单 ----
+deny_globs:
+  - '.env'
+  - '.env.*'
+  - '*.pem'
+  - '*.key'
+  - '*.pfx'
+  - '*.p12'
+  - '*.jks'
+  - '*.kdbx'
+  - 'id_rsa*'
+  - 'id_dsa*'
+  - 'id_ecdsa*'
+  - 'id_ed25519*'
+  - 'credentials.json'
+  - 'service-account*.json'
+  - 'oauth.sqlite3'
+  - '.npmrc'
+  - '.pypirc'
+  - '.netrc'
+
+# ---- 禁止写入的扩展名（代码/脚本扩展名不在其中，保持代码编辑能力） ----
+write_deny_extensions:
+  - '.exe'
+  - '.dll'
+  - '.msi'
+  - '.sys'
+  - '.drv'
+  - '.scr'
+  - '.cpl'
+  - '.lnk'
+  - '.com'
+  - '.msp'
+
+# ---- 资源限额 ----
+limits:
+  max_read_bytes: 2097152          # 2 MB
+  max_read_chars: 65536
+  default_read_lines: 800
+  max_read_lines: 5000
+  max_write_bytes: 524288          # 512 KB
+  max_edit_file_bytes: 4194304     # 4 MB
+  max_diff_chars: 8000
+  max_command_output_chars: 32768
+  max_directory_entries: 1000
+  max_directory_depth: 8
+  max_search_files: 10000
+  max_search_results: 500
+  search_clip_line_chars: 400
+  search_timeout_seconds: 12
+  default_command_timeout_seconds: 60
+  max_command_timeout_seconds: 300
+  git_timeout_seconds: 30
+  background_log_tail_chars: 24000
+  max_background_wait_seconds: 45
+
+# ---- 速率限制（每分钟） ----
+rate_limits:
+  read_per_minute: 300
+  write_per_minute: 120
+  exec_per_minute: 60
+
+# ---- 高危命令黑名单（正则，大小写不敏感，命中即拒绝执行） ----
+dangerous_command_patterns:
+  - '(?i)\bformat(?:\.com)?\s+[a-zA-Z]:'
+  - '(?i)\b(?:del|erase|rd|rmdir)\s+(?:/[a-zA-Z]\s+)+[a-zA-Z]:[\\/]{0,2}\s*$'
+  - '(?i)\bremove-item\b[^\r\n]*-recurse[^\r\n]*(?:[a-zA-Z]:[\\/]{0,2}\s*$|[a-zA-Z]:[\\/]\*)'
+  - '(?i)\brm\s+-[a-zA-Z]*[rf][a-zA-Z]*\s+/(?:\s|$)'
+  - '(?i)\breg(?:\.exe)?\s+(?:add|delete|import|load|restore)\b'
+  - '(?i)\bshutdown(?:\.exe)?\b'
+  - '(?i)\b(?:stop|restart)-computer\b'
+  - '(?i)\bbcdedit\b'
+  - '(?i)\bdiskpart\b'
+  - '(?i)\bvssadmin\b'
+  - '(?i)\bcipher\s+/w\b'
+  - '(?i)\bnet\s+user\s+\S+\s+.*/add\b'
+  - '(?i)\bnetsh\s+(?:adv)?firewall\b[^\r\n]*(?:disable|delete|state\s+off|opmode\s+disable)'
+  - '(?i)\bset-executionpolicy\b'
+  - '(?i)\bsc(?:\.exe)?\s+(?:delete|stop|config|create)\b'
+  - '(?i)\bwmic\b[^\r\n]*\bdelete\b'
+  - '(?i)\btaskkill\b[^\r\n]*/im\s+(?:explorer|csrss|winlogon|lsass|services|svchost|dwm)\.exe'
+  - '(?i)\b(?:iwr|invoke-webrequest|invoke-restmethod|curl|wget)\b[^\r\n|]*\|\s*(?:iex|invoke-expression|powershell|pwsh)'
+  - '(?i)\bcertutil\b[^\r\n]*-urlcache'
+  - '(?i)\bbitsadmin\b'
+  - '(?i)\bstart-process\b[^\r\n]*-verb\s+runas'
+  - '(?i)\bmkfs(?:\.\w+)?\b'
+  - '(?i)\bdd\s+if=.*of=/dev/'
+  - '(?i)>\s*(?:[a-zA-Z]:\\)?windows\\'
+  - '(?i)\b(?:set|add)-content\b[^\r\n]*(?:\\windows\\|\\program\s+files)'
+  - '(?i)\b(?:takeown|icacls)\b[^\r\n]*(?:/r\b|/t\b)[^\r\n]*[a-zA-Z]:\\(?:\s|$)'
+  - '(?i)\b(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]*\s-(?:e|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)\s+[A-Za-z0-9+/=]{16,}'
+  - '(?i)(?:jwt_signing\.key|gemini-win-mcp[\\/]+(?:\.env\b|data[\\/]+fastmcp))'
